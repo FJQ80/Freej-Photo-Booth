@@ -194,6 +194,8 @@
 <section id="s-order" hidden>
 <h2>1. Choose your strip layout</h2>
 <p class="step-sub">Tap a format below to preview and pick your card design.</p>
+<p>Choose a photo background now, or change it again before saving.</p>
+<div id="bgChooser"></div>
 <div class="layout-cards" id="layouts"></div>
 <div id="designStep" class="design-shelf" hidden>
 <h2>2. Choose your strip design</h2>
@@ -272,11 +274,8 @@ let choice="",seg,pending=new Set(),queue=Promise.resolve();
 try{choice=localStorage.getItem("freej_bg")||"";if(!names[choice])choice=""}catch{}
 const cv=(w=W,h=H)=>Object.assign(document.createElement("canvas"),{width:w,height:h});
 const soft=(src,n)=>{const s=cv(W/n|0,H/n|0),o=cv();s.getContext("2d").drawImage(src,0,0,s.width,s.height);const x=o.getContext("2d");x.imageSmoothingQuality="high";x.drawImage(s,0,0,W,H);return o};
-const photos={},made={};
-for(const id of ["studio","cream","pink","majlis"]){const i=new Image();i.onload=()=>photos[id]=i;i.src="bg-"+id+".jpg"}
-function scene(id){
- if(photos[id]){const p=photos[id],c=cv(),k=Math.max(W/p.width,H/p.height);c.getContext("2d").drawImage(p,(W-p.width*k)/2,(H-p.height*k)/2,p.width*k,p.height*k);return c}
- return made[id]||(made[id]=draw(id))}
+const made={};
+function scene(id){return made[id]||(made[id]=draw(id))}
 function draw(id){const c=cv(),x=c.getContext("2d");let n=11;const rnd=()=>(n=n*16807%2147483647)/2147483647;
  const fill=(k,a,b,w,h,r=0)=>{x.fillStyle=k;x.beginPath();x.roundRect(a,b,w,h,r);x.fill()};
  const vg=(b,h,list)=>{const g=x.createLinearGradient(0,b,0,b+h);list.forEach((k,i)=>g.addColorStop(i/(list.length-1),k));return g};
@@ -343,7 +342,7 @@ function row(before){
  h.textContent="Background";line.className="row";msg.setAttribute("role","status");msg.style.margin="6px 0";
  const buttons=Object.entries(names).map(([id,n])=>{const b=document.createElement("button");b.type="button";b.textContent=n;b.dataset.id=id;b.setAttribute("aria-pressed",id===choice);b.onclick=()=>set(id);return b});
  line.append(...buttons);box.append(h,line,msg);before.before(box);rows.push({buttons,msg})}
-row(document.getElementById("slotStrip"));
+row(document.getElementById("bgChooser"));
 row(document.getElementById("tones").previousElementSibling);
 const api={apply,key:()=>choice,busy:()=>!!choice&&pending.size>0,onchange(){}};
 return api})();</script>
