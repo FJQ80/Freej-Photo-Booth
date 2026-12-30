@@ -1,0 +1,112 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Add backgrounds</title>
+<body style="font:17px/1.5 system-ui;max-width:460px;margin:auto;padding:24px;background:#f6efe2;color:#4a3a2c">
+<h1 style="font-size:22px">Add backgrounds to your photobooth</h1>
+<p>Tap the button. It gets your code from GitHub and adds the backgrounds.</p>
+<button id="go" style="font:inherit;padding:12px 20px">Get my updated code</button><p id="msg" role="status"></p>
+<script type="text/template" id="addon">
+window.FBG=(()=>{
+const W=800,H=600,CDN="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+const names={"":"Off",studio:"Studio",cream:"Cream curtain",pink:"Pink curtain",majlis:"Majlis"};
+let choice="",seg,pending=new Set(),queue=Promise.resolve();
+try{choice=localStorage.getItem("freej_bg")||"";if(!names[choice])choice=""}catch{}
+const cv=(w=W,h=H)=>Object.assign(document.createElement("canvas"),{width:w,height:h});
+const soft=(src,n)=>{const s=cv(W/n|0,H/n|0),o=cv();s.getContext("2d").drawImage(src,0,0,s.width,s.height);const x=o.getContext("2d");x.imageSmoothingQuality="high";x.drawImage(s,0,0,W,H);return o};
+const photos={},made={};
+for(const id of ["studio","cream","pink","majlis"]){const i=new Image();i.onload=()=>photos[id]=i;i.src="bg-"+id+".jpg"}
+function scene(id){
+ if(photos[id]){const p=photos[id],c=cv(),k=Math.max(W/p.width,H/p.height);c.getContext("2d").drawImage(p,(W-p.width*k)/2,(H-p.height*k)/2,p.width*k,p.height*k);return c}
+ return made[id]||(made[id]=draw(id))}
+function draw(id){const c=cv(),x=c.getContext("2d");let n=11;const rnd=()=>(n=n*16807%2147483647)/2147483647;
+ const fill=(k,a,b,w,h,r=0)=>{x.fillStyle=k;x.beginPath();x.roundRect(a,b,w,h,r);x.fill()};
+ const vg=(b,h,list)=>{const g=x.createLinearGradient(0,b,0,b+h);list.forEach((k,i)=>g.addColorStop(i/(list.length-1),k));return g};
+ const dot=(a,b,r,k)=>{const g=x.createRadialGradient(a,b,0,a,b,r);g.addColorStop(0,k);g.addColorStop(1,"rgba(255,255,255,0)");x.fillStyle=g;x.fillRect(a-r,b-r,2*r,2*r)};
+ const grain=amt=>{const d=x.getImageData(0,0,W,H),q=d.data;for(let i=0;i<q.length;i+=4){const v=(rnd()-.5)*amt;q[i]+=v;q[i+1]+=v;q[i+2]+=v}x.putImageData(d,0,0)};
+ const drape=(lo,hi)=>{const d=x.createImageData(W,H),q=d.data;
+  for(let b=0;b<H;b++){const t=b/H;for(let a=0;a<W;a++){
+   const u=a+9*Math.sin(t*3+a/130)*t,f=Math.sin(u/13+2.2*Math.sin(u/71))*.62+Math.sin(u/29+1.7)*.28+Math.sin(u/5.3+3*Math.sin(u/47))*.1;
+   const l=Math.pow(Math.max(0,Math.min(1,.55+f*.55)),.8),shade=1-.18*Math.max(0,1-t*5)-.1*t*t,i=(b*W+a)*4;
+   for(let j=0;j<3;j++)q[i+j]=(lo[j]+(hi[j]-lo[j])*l)*shade;q[i+3]=255}}
+  x.putImageData(d,0,0);dot(400,230,430,"rgba(255,250,242,.28)");grain(9)};
+ if(id==="studio"){fill(vg(0,H,["#d9cdb9","#e6dac5","#c4b298"]),0,0,W,H);dot(400,230,420,"rgba(255,250,238,.85)");grain(10)}
+ if(id==="cream")drape([190,175,152],[253,249,240]);
+ if(id==="pink")drape([205,132,150],[253,224,230]);
+ if(id==="majlis"){fill(vg(0,H,["#e9e0cf","#d5c6ab"]),0,0,W,H);
+  for(const a of [55,585]){x.save();x.beginPath();x.roundRect(a,45,160,270,[80,80,3,3]);x.fillStyle=vg(45,270,["#fffdf4","#d9e3e2"]);x.fill();x.clip();
+   x.strokeStyle="#8b6a4b";x.lineWidth=5;for(let k=a+32;k<a+160;k+=32){x.beginPath();x.moveTo(k,45);x.lineTo(k,315);x.stroke()}for(let k=130;k<315;k+=60){x.beginPath();x.moveTo(a,k);x.lineTo(a+160,k);x.stroke()}x.restore();
+   x.strokeStyle="#a58a68";x.lineWidth=10;x.beginPath();x.roundRect(a,45,160,270,[80,80,3,3]);x.stroke();dot(a+80,180,190,"rgba(255,246,215,.4)")}
+  const sadu=(a,b,w)=>{fill("#8d3329",a,b,w,30);fill("#2d2521",a,b+5,w,4);fill("#2d2521",a,b+21,w,4);x.fillStyle="#eadcc0";for(let k=a+4;k<a+w-12;k+=16){x.beginPath();x.moveTo(k,b+15);x.lineTo(k+6,b+10);x.lineTo(k+12,b+15);x.lineTo(k+6,b+20);x.fill()}};
+  x.shadowColor="rgba(60,40,25,.45)";x.shadowBlur=18;x.shadowOffsetY=8;
+  for(let a=-30;a<W;a+=218)fill(vg(345,130,["#efe4cd","#d9c8a8","#bda988"]),a,345,212,130,34);
+  fill(vg(462,58,["#e6d8bb","#b7a281"]),-20,462,840,58,16);
+  x.shadowColor="transparent";for(let a=-30;a<W;a+=218)sadu(a+4,388,204);sadu(0,482,W);
+  for(const a of [-30,366,742]){x.shadowColor="rgba(50,30,20,.4)";x.shadowBlur=14;fill(vg(420,80,["#a4473a","#5f251f"]),a,420,88,82,36);x.shadowColor="transparent";sadu(a+8,446,72)}
+  fill(vg(520,80,["#6d2f28","#8b4136"]),0,520,W,80);for(let i=0;i<900;i++){x.fillStyle=["#d8c29b","#2f2a35","#b98a5a"][i%3];x.globalAlpha=.5;x.fillRect(rnd()*W,528+rnd()*72,5,3)}x.globalAlpha=1;fill("#d8c29b",0,530,W,4);
+  grain(12)}
+ const out=id==="majlis"?soft(c,3):c;
+ if(id==="pink"){const y=out.getContext("2d");for(let i=0;i<1300;i++){const a=rnd()*W,b=rnd()*H,r=.5+rnd()*rnd()*2.6;y.fillStyle=["#fff","#fff6d8","#ffe3ee"][i%3];y.globalAlpha=.3+rnd()*.7;y.beginPath();y.arc(a,b,r,0,7);y.fill();
+   if(r>2.3){y.fillRect(a-r*3,b-.5,r*6,1);y.fillRect(a-.5,b-r*3,1,r*6)}}}
+ return out}
+async function load(){
+ const v=await import(CDN+"/vision_bundle.mjs"),f=await v.FilesetResolver.forVisionTasks(CDN+"/wasm");
+ return v.ImageSegmenter.createFromOptions(f,{baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite"},runningMode:"IMAGE",outputConfidenceMasks:true,outputCategoryMask:false})}
+// cut out the person, then smooth skin and warm the light
+async function prepare(shot){
+ seg=seg||load();const s=await seg,r=s.segment(shot),m=r.confidenceMasks[r.confidenceMasks.length-1],a=m.getAsFloat32Array();
+ const small=cv(m.width,m.height),sx=small.getContext("2d"),im=sx.createImageData(m.width,m.height);
+ for(let i=0;i<a.length;i++){const t=Math.min(1,Math.max(0,(a[i]-.3)/.5));im.data[i*4+3]=255*t*t*(3-2*t)}
+ sx.putImageData(im,0,0);r.close&&r.close();
+ const full=cv();full.getContext("2d").drawImage(small,0,0,W,H);
+ const person=cv(),p=person.getContext("2d");p.drawImage(shot,0,0,W,H);
+ const d=p.getImageData(0,0,W,H),q=d.data,b=soft(person,4).getContext("2d").getImageData(0,0,W,H).data;
+ for(let i=0;i<q.length;i+=4){
+  const R=q[i],G=q[i+1],B=q[i+2],skin=R>60&&R>G&&G>B*.85&&R-B>15;
+  const diff=Math.abs(R-b[i])+Math.abs(G-b[i+1])+Math.abs(B-b[i+2]),k=skin?.65*Math.max(0,1-diff/90):0;
+  for(let j=0;j<3;j++){const v=(q[i+j]*(1-k)+b[i+j]*k)/255;q[i+j]=255*Math.pow(v,.9)*[1.02,1,.97][j]}}
+ p.putImageData(d,0,0);p.globalCompositeOperation="destination-in";p.drawImage(soft(full,2),0,0);
+ shot._p=person;shot._o={}}
+function apply(shot){
+ if(!choice)return shot;
+ if(!shot._p){if(!pending.has(shot)){pending.add(shot);note("Adding your background…");
+  queue=queue.then(()=>new Promise(r=>setTimeout(r,30))).then(()=>choice&&prepare(shot)).then(()=>{pending.delete(shot);if(!pending.size)note("");api.onchange()})
+  .catch(()=>{pending.clear();seg=null;set("");note("The background could not load. Check your connection and try again.")})}
+  return shot}
+ if(!shot._o[choice]){const c=cv(),x=c.getContext("2d");x.drawImage(scene(choice),0,0);x.drawImage(shot._p,0,0);
+  const glow=soft(c,6);x.globalCompositeOperation="screen";x.globalAlpha=.16;x.drawImage(glow,0,0);shot._o[choice]=c}
+ return shot._o[choice]}
+const rows=[];
+function note(t){rows.forEach(r=>r.msg.textContent=t)}
+function set(id){choice=id;try{localStorage.setItem("freej_bg",id)}catch{}
+ rows.forEach(r=>r.buttons.forEach(b=>b.setAttribute("aria-pressed",b.dataset.id===id)));note("");api.onchange()}
+function row(before){
+ const box=document.createElement("div"),h=document.createElement("h3"),line=document.createElement("div"),msg=document.createElement("p");
+ h.textContent="Background";line.className="row";msg.setAttribute("role","status");msg.style.margin="6px 0";
+ const buttons=Object.entries(names).map(([id,n])=>{const b=document.createElement("button");b.type="button";b.textContent=n;b.dataset.id=id;b.setAttribute("aria-pressed",id===choice);b.onclick=()=>set(id);return b});
+ line.append(...buttons);box.append(h,line,msg);before.before(box);rows.push({buttons,msg})}
+row(document.getElementById("slotStrip"));
+row(document.getElementById("tones").previousElementSibling);
+const api={apply,key:()=>choice,busy:()=>!!choice&&pending.size>0,onchange(){}};
+return api})();
+</script>
+<script>
+const edits=[
+['const be=()=>(D.tone!==i.tone&&(D={tone:i.tone,list:i.shots.map(e=>ge(e,i.tone))}),D.list);','const be=()=>{const k=i.tone+FBG.key();return D.tone!==k&&(D={tone:k,list:i.shots.map(e=>ge(FBG.apply(e),i.tone))}),D.list};'],
+['drawImage(i.shots[s],0,0,160,120)','drawImage(FBG.apply(i.shots[s]),0,0,160,120)'],
+['d("leave").onclick=','FBG.onchange=()=>{D.tone=null,d("s-camera").hidden||w(),d("s-adorn").hidden||v()},d("leave").onclick='],
+['d("save").onclick=()=>{v(null),','d("save").onclick=()=>{if(FBG.busy()){d("status").textContent="Still adding the background. Try again in a moment.";return}v(null),'],
+['<script>(()=>{const d=',null]];
+function patch(html){
+ const old=/<script>\s*window\.FBG=[\s\S]*?<\/script>/;
+ if(old.test(html))return html.replace(old,()=>"<script>"+document.getElementById("addon").textContent+"<\/script>");
+ edits[4][1]="<script>"+document.getElementById("addon").textContent+"<\/script>\n"+edits[4][0];
+ edits.forEach(([a,b],n)=>{if(html.split(a).length!==2)throw"Couldn’t match part "+(n+1)+" of your code. Nothing was changed.";html=html.replace(a,()=>b)});
+ return html}
+document.getElementById("go").onclick=async()=>{const msg=document.getElementById("msg");msg.textContent="Working…";try{
+ const r=await fetch("https://raw.githubusercontent.com/FJQ80/Freej-Photo-Booth/main/index.html",{cache:"no-store"});
+ if(!r.ok)throw"GitHub didn’t return your file ("+r.status+").";
+ const out=patch(await r.text()),copy=document.createElement("button"),box=document.createElement("textarea");
+ copy.textContent="Copy updated code";copy.style.cssText="font:inherit;padding:12px 20px";box.value=out;box.readOnly=true;box.style.cssText="width:100%;height:160px;margin-top:12px";
+ copy.onclick=()=>{box.select();navigator.clipboard?navigator.clipboard.writeText(out).then(()=>copy.textContent="Copied",()=>document.execCommand("copy")):document.execCommand("copy")};
+ msg.replaceChildren(copy,box)
+}catch(x){msg.textContent=String(x)}};
+</script>
